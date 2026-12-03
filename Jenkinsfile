@@ -77,21 +77,21 @@ pipeline {
         stage('Build Image') {
             steps {
                 script {
-                    // Явно берем значения из переменных, которые мы получили в Checkout
-                    def imgName = env.IMAGE_NAME ?: "student-app"
-                    def buildNum = env.BUILD_NUMBER
-                    def sha = env.SHORT_SHA ?: "manual"
+                    def fullSha = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
+                    def shortSha = sh(returnStdout: true, script: 'git rev-parse --short HEAD').trim()
                     
-                    env.FULL_IMAGE = "${imgName}:${buildNum}-${sha}"
+                    def imgTag = "student-app:${env.BUILD_NUMBER}-${shortSha}"
                     
                     sh """
-                        docker build -t ${env.FULL_IMAGE} .
-                        echo "SHA=${env.FULL_SHA}" > build-info.txt
+                        docker build -t ${imgTag} .
+                        echo "SHA=${fullSha}" > build-info.txt
                         echo "BRANCH=${params.GIT_BRANCH}" >> build-info.txt
-                        echo "BUILD_NUMBER=${buildNum}" >> build-info.txt
-                        echo "IMAGE=${env.FULL_IMAGE}" >> build-info.txt
+                        echo "BUILD_NUMBER=${env.BUILD_NUMBER}" >> build-info.txt
+                        echo "IMAGE=${imgTag}" >> build-info.txt
                     """
-                    echo "Собран образ: ${env.FULL_IMAGE}"
+                   
+                    env.IMAGE_TAG_FOR_DEPLOY = imgTag
+                    echo "Собран образ: ${imgTag}"
                 }
             }
         }
@@ -101,8 +101,8 @@ pipeline {
             steps {
                 sh '''
                     /var/lib/jenkins/venv-cicd/bin/ansible-playbook -i localhost, -c local ansible/deploy.yml \
-                        -e "image_name=${IMAGE_NAME}" \
-                        -e "image_tag=${BUILD_NUMBER}-${SHORT_SHA}" \
+                        -e "image_name=student-app" \
+                        -e "image_tag=${IMAGE_TAG_FOR_DEPLOY}" \
                         -e "app_port=${APP_PORT}" \
                         -e "ansible_python_interpreter=/var/lib/jenkins/venv-cicd/bin/python"
                 '''
