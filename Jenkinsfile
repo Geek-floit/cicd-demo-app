@@ -27,9 +27,11 @@ pipeline {
                         branches: [[name: "*/${params.GIT_BRANCH}"]],
                         userRemoteConfigs: [[url: params.REPO_URL]]
                     ])
-                    env.FULL_SHA  = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
-                    env.SHORT_SHA = sh(returnStdout: true, script: 'git rev-parse --short HEAD').trim()
-                    echo "Branch: ${params.GIT_BRANCH}, Commit: ${env.FULL_SHA}, Build: ${env.BUILD_NUMBER}"
+                    def fullSha = sh(returnStdout: true, script: 'git rev-parse HEAD').trim()
+                    def shortSha = sh(returnStdout: true, script: 'git rev-parse --short HEAD').trim()
+                    env.FULL_SHA  = fullSha
+                    env.SHORT_SHA = shortSha
+                    echo "Branch: ${params.GIT_BRANCH}, Commit: ${fullSha}, Build: ${env.BUILD_NUMBER}"
                 }
             }
         }
@@ -57,8 +59,7 @@ pipeline {
         stage('Lint') {
             steps {
                 sh '''
-                    source ~/venv-cicd/bin/activate
-                    python -m flake8 src tests
+                    /var/lib/jenkins/venv-cicd/bin/python -m flake8 src tests
                 '''
             }
         }
@@ -67,9 +68,8 @@ pipeline {
             when { expression { params.RUN_TESTS } }
             steps {
                 sh '''
-                    source ~/venv-cicd/bin/activate
-                    coverage run -m unittest discover -s tests -v
-                    coverage xml -o coverage.xml
+                    /var/lib/jenkins/venv-cicd/bin/coverage run -m unittest discover -s tests -v
+                    /var/lib/jenkins/venv-cicd/bin/coverage xml -o coverage.xml
                 '''
             }
         }
@@ -94,12 +94,11 @@ pipeline {
             when { expression { params.DEPLOY } }
             steps {
                 sh '''
-                    source ~/venv-cicd/bin/activate
-                    ansible-playbook -i localhost, -c local ansible/deploy.yml \
+                    /var/lib/jenkins/venv-cicd/bin/ansible-playbook -i localhost, -c local ansible/deploy.yml \
                         -e "image_name=${IMAGE_NAME}" \
                         -e "image_tag=${BUILD_NUMBER}-${SHORT_SHA}" \
                         -e "app_port=${APP_PORT}" \
-                        -e "ansible_python_interpreter=$HOME/venv-cicd/bin/python"
+                        -e "ansible_python_interpreter=/var/lib/jenkins/venv-cicd/bin/python"
                 '''
             }
         }
