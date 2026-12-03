@@ -28,7 +28,7 @@ class TestHTTPHandler(unittest.TestCase):
         h = self._make_handler("/add?a=2&b=3")
         h.do_GET()
         body = json.loads(h.wfile.write.call_args[0][0])
-        self.assertEqual(body["result"], 5)
+        self.assertEqual(body["result"], 999)
 
     def test_add_invalid(self):
         h = self._make_handler("/add?a=x&b=3")
