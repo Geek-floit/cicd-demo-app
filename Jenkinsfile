@@ -99,15 +99,23 @@ pipeline {
         stage('Deploy') {
             when { expression { params.DEPLOY } }
             steps {
-                sh '''
-                    /var/lib/jenkins/venv-cicd/bin/ansible-playbook -i localhost, -c local ansible/deploy.yml \
-                        -e "image_name=student-app" \
-			-e "image_tag=${IMAGE_TAG_FOR_DEPLOY.replace('student-app:', '')}" \
-                        -e "app_port=${APP_PORT}" \
-                        -e "ansible_python_interpreter=/var/lib/jenkins/venv-cicd/bin/python"
-                '''
+                script {
+                    def pureTag = env.IMAGE_TAG_FOR_DEPLOY.replace('student-app:', '')
+                    
+                    withEnv(["TAG=${pureTag}", "PORT=${params.APP_PORT}"]) {
+                        sh '''
+                            /var/lib/jenkins/venv-cicd/bin/ansible-playbook -i localhost, -c local ansible/deploy.yml \
+                                -e "image_name=student-app" \
+                                -e "image_tag=${TAG}" \
+                                -e "app_port=${PORT}" \
+                                -e "ansible_python_interpreter=/var/lib/jenkins/venv-cicd/bin/python"
+                        '''
+                    }
+                }
             }
         }
+
+        
 
         stage('Verify') {
             when { expression { params.DEPLOY } }
