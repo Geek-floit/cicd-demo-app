@@ -77,12 +77,18 @@ pipeline {
         stage('Build Image') {
             steps {
                 script {
-                    env.FULL_IMAGE = "${env.IMAGE_NAME}:${env.BUILD_NUMBER}-${env.SHORT_SHA}"
+                    // Явно берем значения из переменных, которые мы получили в Checkout
+                    def imgName = env.IMAGE_NAME ?: "student-app"
+                    def buildNum = env.BUILD_NUMBER
+                    def sha = env.SHORT_SHA ?: "manual"
+                    
+                    env.FULL_IMAGE = "${imgName}:${buildNum}-${sha}"
+                    
                     sh """
                         docker build -t ${env.FULL_IMAGE} .
                         echo "SHA=${env.FULL_SHA}" > build-info.txt
                         echo "BRANCH=${params.GIT_BRANCH}" >> build-info.txt
-                        echo "BUILD_NUMBER=${env.BUILD_NUMBER}" >> build-info.txt
+                        echo "BUILD_NUMBER=${buildNum}" >> build-info.txt
                         echo "IMAGE=${env.FULL_IMAGE}" >> build-info.txt
                     """
                     echo "Собран образ: ${env.FULL_IMAGE}"
