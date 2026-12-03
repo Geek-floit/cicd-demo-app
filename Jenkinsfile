@@ -102,7 +102,7 @@ pipeline {
                 sh '''
                     /var/lib/jenkins/venv-cicd/bin/ansible-playbook -i localhost, -c local ansible/deploy.yml \
                         -e "image_name=student-app" \
-                        -e "image_tag=${IMAGE_TAG_FOR_DEPLOY}" \
+			-e "image_tag=${IMAGE_TAG_FOR_DEPLOY.replace('student-app:', '')}" \
                         -e "app_port=${APP_PORT}" \
                         -e "ansible_python_interpreter=/var/lib/jenkins/venv-cicd/bin/python"
                 '''
