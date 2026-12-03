@@ -1,0 +1,13 @@
+.git
+.venv
+venv-cicd
+__pycache__
+*.pyc
+*.pyo
+.coverage
+coverage.xml
+htmlcov/
+build-info.txt
+Jenkinsfile
+ansible/
+README.md
